@@ -895,7 +895,7 @@ Update this section after every meaningful development session.
 |---|---|
 | Day 1 — Foundation | Implemented; deployment pending |
 | Day 2 — Auth and market data | Implemented; provider verification pending |
-| Day 3 — Trading engine | Implemented; final PostgreSQL rerun pending |
+| Day 3 — Trading engine | Implemented; PostgreSQL integration rerun pending |
 | Day 4 — Portfolio and returns | Implemented; scheduled snapshot verification pending |
 | Day 5 — Alerts and leaderboard | Implemented; scheduler verification pending |
 | Day 6 — Backtesting | Implemented; authenticated route verification pending |
@@ -907,15 +907,15 @@ Day 7 — Final testing and handoff.
 
 ## Current task
 
-Rerun the full PostgreSQL suite after the latest review fixes, then complete GitHub authentication and push the final commit.
+Run PostgreSQL integration tests and migration round-trip checks against a disposable PostgreSQL database. Then complete deployment and GitHub push after the required access and approval are available.
 
 ## Known issues
 
-Python 3.12.16 and dependencies are installed in the ignored local `.venv`. The pure unit suite passes, and Ruff check/format pass. Migrations were applied to a temporary PostgreSQL 18 database and an earlier concurrency run passed; the latest full PostgreSQL rerun was interrupted while fixing its route test. The portfolio scheduler is enabled for the single Render instance and captures weekdays at 15:30 Asia/Kolkata. A stale/incomplete daily snapshot is replaced when a fresh valuation arrives later that day. Deployment has not been performed. GitHub push is waiting on valid authentication in this environment.
+Python 3.12.16 and dependencies are installed in the ignored local `.venv`. Latest local verification: `pytest -q` passed (20 passed, 4 skipped); skips are PostgreSQL integration tests because `TEST_DATABASE_URL` is not configured and no local PostgreSQL server is listening. Ruff check and format checks passed. PostgreSQL migration round-trip and concurrency verification remain pending. The portfolio scheduler is enabled for the single Render instance and captures weekdays at 15:30 Asia/Kolkata. A stale/incomplete daily snapshot is replaced when a fresh valuation arrives later that day. Deployment has not been performed. GitHub push requires valid authentication and explicit approval.
 
 ## Next task
 
-Rerun PostgreSQL route/concurrency tests, verify migration downgrade/upgrade behavior, and push after GitHub authentication is available.
+Configure a disposable PostgreSQL test database, run integration and migration downgrade/upgrade checks, then prepare deployment and request approval to push the verified commit.
 
 ---
 

@@ -1,8 +1,8 @@
 # Paper Trading Platform Progress
 
-**Updated:** 2026-12-22  
+**Updated:** 2026-12-23  
 **Project:** NSE Paper Trading Platform  
-**Current state:** MVP source implementation is in progress; final PostgreSQL verification and GitHub push are pending.
+**Current state:** The API runs locally. Core MVP features are implemented; final PostgreSQL verification, live provider checks, and deployment remain.
 
 ## Project decisions
 
@@ -57,17 +57,17 @@ The user-provided review is in `CODE_REVIEW.MD`. Its main items have been addres
 
 ## GitHub handoff
 
-- Remote: `https://github.com/AakankshReddy/PAPER_TRADING.git`
-- Branch: `main`
-- Local commit: `813926e Build NSE paper trading MVP foundation`
-- The initial push failed because this environment has no usable GitHub HTTPS credential helper; its configured VS Code helper socket was unavailable. No SSH agent was available either.
-- Later review fixes, CI/deployment files, and PostgreSQL test files remain uncommitted in the workspace. They are not on GitHub yet.
-- Do not paste a personal access token into chat. Configure a GitHub credential helper or SSH agent in this environment, then commit the remaining changes and run `git push -u origin main`.
+- The latest local commit is `6f06110 Complete review fixes and MVP delivery setup` on branch `main`; it includes the review fixes, CI workflow, Render blueprint, and PostgreSQL tests.
+- The workspace currently has documentation/progress edits that are not committed. The latest commit's push status and GitHub authentication have not been verified in this session.
+- Never paste a personal access token into chat. Configure GitHub authentication locally before pushing.
 
 ## Next steps
 
-1. Rerun the complete suite with `TEST_DATABASE_URL` against the temporary PostgreSQL database, including rollback, concurrency, idempotency, and API route tests.
-2. Fix any failures, then run pytest, `ruff check`, and `ruff format --check` again.
-3. Review migration upgrade/downgrade behavior and confirm scheduler settings for one Render instance.
-4. Commit the review follow-up and CI/deployment changes, then push `main` once GitHub authentication is configured.
-5. Configure Neon/Render secrets and perform a deployment only after the user has supplied the hosting credentials.
+1. **Complete PostgreSQL verification:** set `TEST_DATABASE_URL` to a disposable test database, run the full suite including rollback, idempotency, concurrency and API route tests, then check migration downgrade/upgrade behavior.
+2. **Re-run local checks:** run `pytest`, `ruff check .`, and `ruff format --check`; record the actual results and fix any failures.
+3. **Verify market data:** exercise quote and history endpoints against yfinance, noting provider errors, stale quotes and non-real-time limitations.
+4. **Review release assumptions:** recheck applicable charge rates against current authoritative schedules and decide whether to add a standalone NSE holiday calendar. The current session logic handles weekdays and hours but has no dedicated holiday calendar.
+5. **Deploy and smoke-test:** configure Neon and Render environment variables, deploy, and verify `/health`, `/docs`, registration/login and key API flows. Keep the in-process scheduler to one instance.
+6. **Publish the verified source:** configure GitHub authentication, commit the remaining workspace changes and push `main`. Do not put credentials in chat or source files.
+
+See [HOW_TO_USE.md](HOW_TO_USE.md) for the local Swagger walkthrough.

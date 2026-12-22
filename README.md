@@ -27,6 +27,8 @@ Educational paper trading API for NSE-listed equities. The platform uses virtual
 
 4. Open `/docs` for Swagger UI and `/health` for API/database readiness.
 
+For a walkthrough of registration, authenticated requests, trades, alerts, and backtests, see [HOW_TO_USE.md](HOW_TO_USE.md).
+
 ## Trading flows
 
 - Register with `POST /auth/register`, then exchange credentials for a JWT with `POST /auth/login`.
