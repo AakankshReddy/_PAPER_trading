@@ -1,7 +1,11 @@
 """Historical moving-average backtest endpoint."""
 
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.models import User
+from app.routers.auth import get_current_user
 from app.schemas import (
     BacktestRequest,
     BacktestResponse,
@@ -12,10 +16,11 @@ from app.services.backtest import run_historical_backtest
 from app.services.prices import InvalidSymbolError, PriceUnavailableError
 
 router = APIRouter(prefix="/backtest", tags=["backtesting"])
+CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 @router.post("", response_model=BacktestResponse)
-def backtest(payload: BacktestRequest) -> BacktestResponse:
+def backtest(payload: BacktestRequest, _user: CurrentUser) -> BacktestResponse:
     """Run a long-only moving-average crossover simulation."""
     try:
         result = run_historical_backtest(

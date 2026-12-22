@@ -893,29 +893,29 @@ Update this section after every meaningful development session.
 
 | Milestone | Status |
 |---|---|
-| Day 1 — Foundation | In progress |
-| Day 2 — Auth and market data | In progress |
-| Day 3 — Trading engine | In progress |
-| Day 4 — Portfolio and returns | In progress |
-| Day 5 — Alerts and leaderboard | Not started |
-| Day 6 — Backtesting | Not started |
-| Day 7 — Testing and deployment | Not started |
+| Day 1 — Foundation | Implemented; deployment pending |
+| Day 2 — Auth and market data | Implemented; provider verification pending |
+| Day 3 — Trading engine | Implemented; final PostgreSQL rerun pending |
+| Day 4 — Portfolio and returns | Implemented; scheduled snapshot verification pending |
+| Day 5 — Alerts and leaderboard | Implemented; scheduler verification pending |
+| Day 6 — Backtesting | Implemented; authenticated route verification pending |
+| Day 7 — Testing and deployment | In progress |
 
 ## Current milestone
 
-Day 4 — Portfolio and returns.
+Day 7 — Final testing and handoff.
 
 ## Current task
 
-Finish portfolio and returns work, then validate authentication, charges, snapshots, migrations, and concurrent trading against PostgreSQL in the target Python 3.12 environment.
+Rerun the full PostgreSQL suite after the latest review fixes, then complete GitHub authentication and push the final commit.
 
 ## Known issues
 
-The workspace currently has Python 3.14 and does not have pytest installed. Python 3.12 is the project target. PostgreSQL and deployment credentials are not configured, so migration and database-concurrency checks are pending. Source code compiles, but runtime behavior is not verified. Historical snapshots are recorded once per local calendar day on the first portfolio request; no scheduler is configured, so dates without requests have no snapshot.
+Python 3.12.16 and dependencies are installed in the ignored local `.venv`. The pure unit suite passes, and Ruff check/format pass. Migrations were applied to a temporary PostgreSQL 18 database and an earlier concurrency run passed; the latest full PostgreSQL rerun was interrupted while fixing its route test. The portfolio scheduler is enabled for the single Render instance and captures weekdays at 15:30 Asia/Kolkata. A stale/incomplete daily snapshot is replaced when a fresh valuation arrives later that day. Deployment has not been performed. GitHub push is waiting on valid authentication in this environment.
 
 ## Next task
 
-Provision a Python 3.12/PostgreSQL development environment, run tests and migration checks, then add the optional alerts and leaderboard features.
+Rerun PostgreSQL route/concurrency tests, verify migration downgrade/upgrade behavior, and push after GitHub authentication is available.
 
 ---
 

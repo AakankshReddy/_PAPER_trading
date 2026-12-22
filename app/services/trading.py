@@ -8,9 +8,11 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import Holding, Trade, User
 from app.schemas import TradeRequest
 from app.services.charges import calculate_charges, money
+from app.services.market_hours import is_nse_session_open
 from app.services.prices import Quote, is_quote_stale, normalize_symbol
 
 AVERAGE_PRICE_QUANTUM = Decimal("0.00000001")
@@ -30,6 +32,10 @@ class InsufficientHoldingsError(TradeRejectedError):
 
 class StaleQuoteError(TradeRejectedError):
     """Raised when the quote is not fresh enough for an execution."""
+
+
+class MarketClosedError(TradeRejectedError):
+    """Raised when a non-demo trade falls outside regular NSE hours."""
 
 
 class IdempotencyConflictError(TradeRejectedError):
@@ -101,6 +107,9 @@ def execute_trade(
             return TradeResult(trade=existing, replayed=True)
 
         now = datetime.now(UTC)
+        settings = get_settings()
+        if not is_nse_session_open(now, demo_mode=settings.demo_mode):
+            raise MarketClosedError("NSE regular trading hours are closed")
         if quote.observed_at > now + timedelta(seconds=5) or is_quote_stale(
             quote, now=now
         ):

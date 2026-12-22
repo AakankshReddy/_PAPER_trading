@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -33,7 +33,7 @@ class PortfolioData:
 
 
 def _load_portfolio_data(db: Session, user_id: int) -> PortfolioData:
-    """Load one user's cash, positions, and realized P&L without locking rows."""
+    """Load one user's cash, positions, and realized P&L under the account lock."""
     user = db.scalar(select(User).where(User.id == user_id).with_for_update())
     if user is None:
         raise LookupError("Account not found")
@@ -59,22 +59,42 @@ def _record_daily_snapshot(
     """Persist the first valuation requested for a user on each local calendar day."""
     captured_at = datetime.now(UTC)
     snapshot_date = captured_at.astimezone(ZoneInfo("Asia/Kolkata")).date()
-    statement = (
-        pg_insert(PortfolioSnapshot)
-        .values(
-            user_id=user_id,
-            snapshot_date=snapshot_date,
-            captured_at=captured_at,
-            cash=portfolio.cash,
-            equity=portfolio.equity,
-            realized_pnl=portfolio.realized_pnl,
-            unrealized_pnl=portfolio.unrealized_pnl,
-            total_return=portfolio.total_return,
-            total_return_percent=portfolio.total_return_percent,
-            valuation_available=portfolio.valuation_available,
-            valuation_fresh=portfolio.valuation_fresh,
-        )
-        .on_conflict_do_nothing(constraint="uq_portfolio_snapshots_user_date")
+    insert_statement = pg_insert(PortfolioSnapshot).values(
+        user_id=user_id,
+        snapshot_date=snapshot_date,
+        captured_at=captured_at,
+        cash=portfolio.cash,
+        equity=portfolio.equity,
+        realized_pnl=portfolio.realized_pnl,
+        unrealized_pnl=portfolio.unrealized_pnl,
+        total_return=portfolio.total_return,
+        total_return_percent=portfolio.total_return_percent,
+        valuation_available=portfolio.valuation_available,
+        valuation_fresh=portfolio.valuation_fresh,
+    )
+    statement = insert_statement.on_conflict_do_update(
+        constraint="uq_portfolio_snapshots_user_date",
+        set_={
+            "captured_at": insert_statement.excluded.captured_at,
+            "cash": insert_statement.excluded.cash,
+            "equity": insert_statement.excluded.equity,
+            "realized_pnl": insert_statement.excluded.realized_pnl,
+            "unrealized_pnl": insert_statement.excluded.unrealized_pnl,
+            "total_return": insert_statement.excluded.total_return,
+            "total_return_percent": insert_statement.excluded.total_return_percent,
+            "valuation_available": insert_statement.excluded.valuation_available,
+            "valuation_fresh": insert_statement.excluded.valuation_fresh,
+        },
+        where=or_(
+            and_(
+                PortfolioSnapshot.valuation_available.is_(False),
+                insert_statement.excluded.valuation_available.is_(True),
+            ),
+            and_(
+                PortfolioSnapshot.valuation_fresh.is_(False),
+                insert_statement.excluded.valuation_fresh.is_(True),
+            ),
+        ),
     )
     db.execute(statement)
     db.commit()

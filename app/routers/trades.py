@@ -16,8 +16,9 @@ from app.services.trading import (
     IdempotencyConflictError,
     InsufficientCashError,
     InsufficientHoldingsError,
+    MarketClosedError,
     StaleQuoteError,
-    TradeRejectedError,
+    UserNotFoundError,
     execute_trade,
 )
 
@@ -66,7 +67,11 @@ def create_trade(
             status_code=status.HTTP_409_CONFLICT,
             detail="Idempotency-Key was already used for a different trade",
         ) from exc
-    except TradeRejectedError as exc:
+    except MarketClosedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+    except UserNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Account not found"
         ) from exc

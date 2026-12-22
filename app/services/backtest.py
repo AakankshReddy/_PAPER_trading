@@ -6,7 +6,12 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from app.config import get_settings
 from app.services.charges import calculate_charges, money
-from app.services.prices import PriceBar, get_prices_between, normalize_symbol
+from app.services.prices import (
+    PriceBar,
+    get_nifty_prices_between,
+    get_prices_between,
+    normalize_symbol,
+)
 
 
 @dataclass(frozen=True)
@@ -57,6 +62,7 @@ def run_backtest(
     bars: list[PriceBar],
     short_window: int,
     long_window: int,
+    benchmark_closes: list[Decimal],
     initial_equity: Decimal | None = None,
 ) -> BacktestResult:
     """Simulate signals at close and execute them at the next session close."""
@@ -65,6 +71,8 @@ def run_backtest(
     ordered_bars = sorted(bars, key=lambda bar: bar.observed_at)
     if len(ordered_bars) <= long_window:
         raise ValueError("Not enough price history for the requested windows")
+    if len(benchmark_closes) < 2 or any(close <= 0 for close in benchmark_closes):
+        raise ValueError("Not enough valid Nifty 50 benchmark history")
 
     capital = (
         initial_equity if initial_equity is not None else get_settings().initial_cash
@@ -85,7 +93,8 @@ def run_backtest(
             short_average = _moving_average(closes, signal_index, short_window)
             long_average = _moving_average(closes, signal_index, long_window)
             execution_bar = ordered_bars[execution_index]
-            execution_price = execution_bar.close
+            # Signals use completed close bars; fill at the next session open.
+            execution_price = execution_bar.open
 
             if short_average > long_average and quantity == 0:
                 buy_quantity = _max_affordable_quantity(cash, execution_price)
@@ -134,9 +143,11 @@ def run_backtest(
     total_return = ((final_equity - capital) / capital * Decimal(100)).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP
     )
-    benchmark = ((closes[-1] - closes[0]) / closes[0] * Decimal(100)).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
-    )
+    benchmark = (
+        (benchmark_closes[-1] - benchmark_closes[0])
+        / benchmark_closes[0]
+        * Decimal(100)
+    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return BacktestResult(
         symbol=normalize_symbol(symbol),
         short_window=short_window,
@@ -163,9 +174,11 @@ def run_historical_backtest(
 ) -> BacktestResult:
     """Fetch adjusted history and run a deterministic simulated backtest."""
     bars = get_prices_between(symbol, start_date, end_date)
+    benchmark_closes = get_nifty_prices_between(start_date, end_date)
     return run_backtest(
         symbol=symbol,
         bars=bars,
         short_window=short_window,
         long_window=long_window,
+        benchmark_closes=benchmark_closes,
     )

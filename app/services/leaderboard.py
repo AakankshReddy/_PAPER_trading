@@ -45,6 +45,7 @@ def get_leaderboard(db: Session, limit: int) -> list[LeaderboardEntry]:
         )
         .where(
             PortfolioSnapshot.valuation_available.is_(True),
+            PortfolioSnapshot.valuation_fresh.is_(True),
             PortfolioSnapshot.equity.is_not(None),
             User.initial_cash > 0,
         )

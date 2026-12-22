@@ -27,6 +27,22 @@ Educational paper trading API for NSE-listed equities. The platform uses virtual
 
 4. Open `/docs` for Swagger UI and `/health` for API/database readiness.
 
+## Trading flows
+
+- Register with `POST /auth/register`, then exchange credentials for a JWT with `POST /auth/login`.
+- Use a bearer token for account, trade, and portfolio routes.
+- Submit `POST /trades` with `Idempotency-Key` (UUID). The server obtains the price and rejects stale quotes.
+- Configure `SCHEDULER_ENABLED=true` to poll price alerts. Run a single application instance when the scheduler is enabled; multiple instances can make duplicate provider requests.
+- With `DEMO_MODE=false`, BUY/SELL requests require weekday NSE regular hours, 09:15–15:30 Asia/Kolkata. Fresh quote validation still applies on all days. Demo mode bypasses the weekday/time gate.
+
+## Deployment
+
+`render.yaml` contains the Render web service definition. Set `DATABASE_URL` to the Neon PostgreSQL connection string and set `JWT_SECRET_KEY` to a randomly generated secret of at least 32 bytes in the Render dashboard. Render runs Alembic migrations at process start. Keep one instance while the in-process alert scheduler is enabled.
+
+## CI and PostgreSQL tests
+
+GitHub Actions uses Python 3.12 and a PostgreSQL 18 service. For local transaction tests, set `TEST_DATABASE_URL` to a migrated PostgreSQL database; otherwise those database integration tests are skipped.
+
 ## Checks
 
 ```bash

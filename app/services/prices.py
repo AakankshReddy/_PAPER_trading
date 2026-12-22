@@ -226,3 +226,28 @@ def get_prices_between(symbol: str, start_date: date, end_date: date) -> list[Pr
             "Market data provider returned malformed history"
         ) from exc
     return bars
+
+
+def get_nifty_prices_between(start_date: date, end_date: date) -> list[Decimal]:
+    """Fetch adjusted daily Nifty 50 closes for a benchmark period."""
+    if end_date <= start_date:
+        raise ValueError("end_date must be after start_date")
+    try:
+        history = yf.Ticker("^NSEI").history(
+            start=start_date.isoformat(),
+            end=(end_date + timedelta(days=1)).isoformat(),
+            interval="1d",
+            auto_adjust=True,
+            actions=False,
+        )
+    except Exception as exc:
+        raise PriceUnavailableError("Nifty 50 market data is unavailable") from exc
+    if history.empty or "Close" not in history.columns:
+        raise PriceUnavailableError("Nifty 50 history is unavailable for this period")
+    closes = [
+        Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        for value in history["Close"].tolist()
+    ]
+    if any(not close.is_finite() or close <= 0 for close in closes):
+        raise PriceUnavailableError("Nifty 50 history is malformed")
+    return closes
