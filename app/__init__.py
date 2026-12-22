@@ -1,0 +1,1 @@
+"""NSE paper trading application."""
